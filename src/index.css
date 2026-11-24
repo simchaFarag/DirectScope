@@ -11,6 +11,18 @@
   body {
     @apply bg-[#e9eef5] font-sans text-ink antialiased lg:bg-bg;
     -webkit-tap-highlight-color: transparent;
+    /* App feel: a long press doesn't select text or open the copy/search menu */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* ...but fields stay selectable/editable */
+  input,
+  textarea,
+  [contenteditable]:not([contenteditable='false']) {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
   }
   /* Mobile: no visible scrollbar (the page still scrolls by swipe / wheel); desktop keeps the normal one */
   @media (max-width: 1023px) {

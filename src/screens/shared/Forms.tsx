@@ -271,23 +271,37 @@ export function InspirationUpload() {
   const toast = useToast();
   const { addInspiration } = useStore();
   const [q] = useSearchParams();
-  const [img, setImg] = useState<string>();
+  const [imgs, setImgs] = useState<string[]>([]);
   const [title, setTitle] = useState(q.get('cat') ?? '');
+  // several photos can be chosen at once from the gallery
+  const add = () => pickImages({ multiple: true }).then((more) => more.length && setImgs((cur) => [...cur, ...more]));
+  const remove = (i: number) => setImgs((cur) => cur.filter((_, j) => j !== i));
   return (
     <SubScreen title="העלאת תמונה" sheet>
-      <Heading title="לוח השראה" sub="העלאת תמונה" />
-      {/* Figma "העלאת תמונה ללוח השראה": image, title field, small centred save. The title is the board category (prefilled from ?cat=). */}
+      <Heading title="לוח השראה" sub={imgs.length > 1 ? `העלאת ${imgs.length} תמונות` : 'העלאת תמונה'} />
+      {/* Figma "העלאת תמונה ללוח השראה": image, title field, small centred save. The title is the board category (prefilled from ?cat=).
+          With more than one photo chosen the big slot becomes a 2-column grid with an add slot at the end. */}
       <div className="space-y-4 px-6">
-        <UploadSlot className="aspect-[342/325]" filled={img} onAdd={() => pickImages().then(([i]) => i && setImg(i))} onRemove={() => setImg(undefined)} label="העלאת תמונה" />
+        {imgs.length <= 1 ? (
+          <UploadSlot className="aspect-[342/325]" filled={imgs[0]} onAdd={add} onRemove={() => remove(0)} label="העלאת תמונה" />
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {imgs.map((im, i) => (
+              <UploadSlot key={i} className="aspect-square" filled={im} onAdd={() => {}} onRemove={() => remove(i)} label="תמונה" />
+            ))}
+            <UploadSlot className="aspect-square" onAdd={add} label="הוספת תמונות" />
+          </div>
+        )}
         <Field aria-label="כותרת" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="כותרת" />
       </div>
       <BottomActions inline>
         <Button
           className="mx-auto"
-          disabled={!img || !title}
+          disabled={!imgs.length || !title}
           onClick={() => {
-            addInspiration(title, img);
-            toast('התמונה נוספה ללוח ההשראה');
+            // each is added on top of the board – add in reverse so they show in the order chosen
+            [...imgs].reverse().forEach((im) => addInspiration(title, im));
+            toast(imgs.length > 1 ? `${imgs.length} תמונות נוספו ללוח ההשראה` : 'התמונה נוספה ללוח ההשראה');
             nav(-1);
           }}
         >
