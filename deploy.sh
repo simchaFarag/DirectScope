@@ -26,8 +26,9 @@ if [ -n "${SITE_DIR:-}" ]; then
   if [ -w "$SITE_DIR" ]; then
     cp -r dist/. "$SITE_DIR"/
   else
-    # CloudPanel's site folder belongs to the site user – copy with sudo and hand the files back to that user
-    owner="$(stat -c '%U:%G' "$SITE_DIR")"
+    # CloudPanel's site folder belongs to the site user – copy with sudo and hand the files back to that user.
+    # stat needs sudo too: /home/<site-user> isn't open to other users, so they can't even look at the folder.
+    owner="$(sudo stat -c '%U:%G' "$SITE_DIR")"
     sudo cp -r dist/. "$SITE_DIR"/
     sudo chown -R "$owner" "$SITE_DIR"
   fi
