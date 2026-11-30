@@ -5,7 +5,7 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import { useNavigate } from '@/lib/nav';
 import { AppBar, Heading, SubScreen } from '@/components/layout';
 import { useToast } from '@/components/toast';
-import { Avatar, BottomActions, Button, ConfirmDialog, Lightbox, Modal, PhotoPicker, Select, TextArea } from '@/components/ui';
+import { Avatar, BottomActions, Button, ConfirmDialog, PhotoCheckBadge, Lightbox, Modal, PhotoPicker, Select, TextArea } from '@/components/ui';
 import { usePerms, useStore } from '@/data/store';
 import type { Update } from '@/data/types';
 import { cn } from '@/lib/format';
@@ -24,6 +24,7 @@ function Photos({ srcs }: { srcs: string[] }) {
         {srcs.slice(0, 4).map((src, i) => (
           <button key={i} onClick={() => setOpen(i)} className="relative overflow-hidden rounded-lg">
             <img src={src} alt="" className={cn('w-full object-cover', srcs.length > 1 ? 'aspect-square' : 'h-[136px]')} />
+            <PhotoCheckBadge src={src} />
             {i === 3 && srcs.length > 4 && <span className="absolute inset-0 grid place-items-center bg-ink/50 text-h2 text-white">+{srcs.length - 4}</span>}
           </button>
         ))}

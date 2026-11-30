@@ -4,7 +4,7 @@ import { useNavigate } from '@/lib/nav';
 import { AppBar, Heading, StageTabs, SubScreen, TabScreen } from '@/components/layout';
 import { StageGlyph } from '@/components/icons';
 import { Icon } from '@/components/FigmaIcon';
-import { Avatar, BottomActions, Button, Checkbox, ConfirmDialog, Field, Lightbox, Modal, PhotoPicker, ProgressBar, Select, TextArea, UploadSlot } from '@/components/ui';
+import { Avatar, BottomActions, Button, Checkbox, ConfirmDialog, PhotoCheckBadge, Field, Lightbox, Modal, PhotoPicker, ProgressBar, Select, TextArea, UploadSlot } from '@/components/ui';
 import { useToast } from '@/components/toast';
 import { pickDocument, pickImages } from '@/lib/files';
 import { stageExceptions, useCanModify, usePerms, useStore, useTotals } from '@/data/store';
@@ -410,8 +410,9 @@ export function ExceptionCard({ e, white }: { e: ExceptionReq; white?: boolean }
           {e.photos?.length ? (
             <div className="grid grid-cols-2 gap-2">
               {e.photos.map((p, i) => (
-                <button key={i} onClick={() => setPhoto(i)}>
+                <button key={i} onClick={() => setPhoto(i)} className="relative">
                   <img src={p} alt="" className="aspect-square w-full rounded-lg object-cover" />
+                  <PhotoCheckBadge src={p} />
                 </button>
               ))}
             </div>

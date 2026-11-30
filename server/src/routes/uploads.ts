@@ -6,7 +6,8 @@ import rateLimit from 'express-rate-limit';
 import multer from 'multer';
 import { config } from '../config.js';
 import { badRequest } from '../lib/errors.js';
-import { signFile } from '../lib/files.js';
+import { signedPath, signFile } from '../lib/files.js';
+import { getImageChecks } from '../lib/imageCheck.js';
 import { me, requireAuth } from '../middleware/auth.js';
 
 const ALLOWED: Record<string, string> = {
@@ -78,10 +79,14 @@ const perUser = rateLimit({
 
 export const uploadsRouter = Router();
 
+/** image types the vision model can read */
+const bareUrl = (f: Express.Multer.File) => `/uploads/${path.relative(config.uploadDir, f.path).split(path.sep).join('/')}`;
+
 /**
  * POST /api/uploads (multipart, field "files", up to 6) →
  * [{ url, name, size, type }] – the url goes into photo / image / fileUrl fields of the other endpoints.
  * The url is relative (/uploads/…): the app and the API share one origin, so links survive a domain change.
+ * Site photos are checked once they're saved with their stage (an update, exception, task or gallery item) – see GET /checks.
  */
 uploadsRouter.post('/', requireAuth, perUser, upload.array('files', MAX_FILES), (req, res) => {
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
@@ -96,11 +101,29 @@ uploadsRouter.post('/', requireAuth, perUser, upload.array('files', MAX_FILES), 
   res.status(201).json(
     files.map((f) => ({
       // signed so the app can show it right away; the signature is dropped again when the url is saved (fileRef)
-      url: signFile(`/uploads/${path.relative(config.uploadDir, f.path).split(path.sep).join('/')}`),
+      url: signFile(bareUrl(f)),
       // multer decodes the original name as latin1; browsers send utf-8 (Hebrew file names)
       name: Buffer.from(f.originalname, 'latin1').toString('utf8'),
       size: f.size,
       type: f.mimetype,
     })),
   );
+});
+
+/**
+ * GET /api/uploads/checks?u=<signed url>&u=… (up to 60) → { [url]: { status, findings } } – the automatic check of
+ * each photo (lib/imageCheck.ts). Only signed urls count: holding one is what lets a project member see the photo.
+ * Photos that were never checked are left out.
+ */
+uploadsRouter.get('/checks', requireAuth, async (req, res) => {
+  const urls = ([] as unknown[]).concat(req.query.u ?? []).filter((u): u is string => typeof u === 'string').slice(0, 60);
+  const byPath = new Map<string, string[]>();
+  for (const u of urls) {
+    const p = signedPath(u);
+    if (p) byPath.set(p, [...(byPath.get(p) ?? []), u]);
+  }
+  const rows = byPath.size ? await getImageChecks([...byPath.keys()]) : [];
+  const out: Record<string, { status: string; findings: unknown }> = {};
+  for (const r of rows) for (const u of byPath.get(r.path) ?? []) out[u] = { status: r.status, findings: r.findings };
+  res.json(out);
 });

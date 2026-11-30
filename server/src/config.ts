@@ -29,6 +29,12 @@ const schema = z.object({
 
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(15),
+
+  // Defect check of site photos by a vision model (Ollama) on RunPod serverless. Off while either is empty.
+  RUNPOD_API_KEY: z.string().optional(),
+  RUNPOD_ENDPOINT_ID: z.string().regex(/^[\w-]*$/).optional(),
+  // how many photos are sent to RunPod at once (each takes ~1-2 minutes, mostly the worker's cold start)
+  IMAGE_CHECK_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(2),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -64,4 +70,5 @@ export const config = {
   corsOrigins: env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   uploadDir: path.resolve(env.UPLOAD_DIR),
   maxUploadBytes: Math.round(env.MAX_UPLOAD_MB * 1024 * 1024),
+  imageCheckEnabled: !!(env.RUNPOD_API_KEY && env.RUNPOD_ENDPOINT_ID),
 };

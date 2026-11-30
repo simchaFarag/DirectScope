@@ -23,6 +23,8 @@ interface Options<Shape extends ZodRawShape> {
   guard?: RequestHandler[];
   /** extra row filter by what the member may see – applied to list, update and delete alike */
   scope?: (a: Access) => object;
+  /** runs after a row was created (e.g. queue a check of its photo) */
+  created?: (row: any) => Promise<void> | void;
   /** fill in defaults / derived columns before create */
   prepare?: (data: Record<string, unknown>) => Record<string, unknown>;
   /** extra checks on what a member writes (create, and the merged row on update); throw to refuse */
@@ -68,6 +70,7 @@ export function crud<Shape extends ZodRawShape>(router: Router, path: string, o:
     o.check?.(a, data);
     await checkStage(a.project.id, data);
     const row = await o.model.create({ data: { ...data, projectId: a.project.id, ...(o.authored && { authorId: me(req).id }) } });
+    await o.created?.(row);
     res.status(201).json(o.map(row));
   });
 

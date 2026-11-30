@@ -1,7 +1,8 @@
-import { Camera, CheckCircle2, Image as ImageIcon, X } from 'lucide-react';
+import { Camera, Check, CheckCircle2, Image as ImageIcon, TriangleAlert, X } from 'lucide-react';
 import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
 import { pickImages } from '@/lib/files';
+import { useImageCheck } from '@/lib/imageCheck';
 import { cn } from '@/lib/format';
 import { useBackClose } from '@/lib/backClose';
 import { Icon } from './FigmaIcon';
@@ -279,11 +280,51 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
+/** Warning mark on a site photo the automatic check flagged (lib/imageCheck.ts). The parent must be `relative`. */
+export function PhotoCheckBadge({ src, className }: { src?: string; className?: string }) {
+  const findings = useImageCheck(src)?.findings;
+  if (!findings?.length) return null;
+  return (
+    <span className={cn('absolute left-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-accent text-ink shadow', className)} title={findings.map((f) => f.text).join(' · ')} aria-label="הערה מהבדיקה האוטומטית">
+      <TriangleAlert size={14} strokeWidth={2} />
+    </span>
+  );
+}
+
+const FINDING_LABEL = { defect: 'ליקוי', site: 'לסדר באתר', stage: 'לא תואם לשלב' } as const;
+
+/** The automatic check's findings under a photo in the Lightbox. */
+function PhotoCheckNote({ src }: { src: string }) {
+  const check = useImageCheck(src);
+  if (!check || check.status === 'failed') return null;
+  if (check.status === 'pending') return <p className="mt-3 text-center text-caption text-white/60">בודקים את התמונה…</p>;
+  if (!check.findings?.length)
+    return (
+      <p className="mt-3 flex items-center justify-center gap-1 text-caption text-white/60">
+        <Check size={14} /> הבדיקה האוטומטית לא מצאה הערות
+      </p>
+    );
+  return (
+    <div className="mt-3 w-full max-w-md space-y-2 rounded-lg bg-accent-soft p-3 text-right text-ink">
+      {check.findings.map((f, i) => (
+        <p key={i} className="flex items-start gap-1.5 text-body">
+          <TriangleAlert size={16} className="mt-0.5 shrink-0 text-accent-dark" />
+          <span>
+            <span className="font-medium">{FINDING_LABEL[f.kind] ?? 'הערה'}:</span> {f.text}
+          </span>
+        </p>
+      ))}
+      <p className="text-caption text-muted">בדיקה אוטומטית – כדאי לוודא בשטח</p>
+    </div>
+  );
+}
+
 /** Photo/file slot with checkerboard placeholder */
 export function UploadSlot({ filled, onAdd, onRemove, className, label }: { filled?: string | boolean; onAdd: () => void; onRemove?: () => void; className?: string; label?: string }) {
   return (
     <div className={cn('relative aspect-[162/136] overflow-hidden rounded-lg', filled ? 'bg-muted' : 'checker', className)}>
       {typeof filled === 'string' && <img src={filled} className="h-full w-full object-cover" alt="" />}
+      {typeof filled === 'string' && <PhotoCheckBadge src={filled} />}
       {filled ? (
         onRemove && (
           // Figma "doc square – לאחר העלאה": 32px white button with the 24px close icon, top right
@@ -504,8 +545,9 @@ export function Lightbox({ images, index, onClose }: { images: { src: string; ca
           <X size={24} />
         </button>
       </div>
-      <div className="flex flex-1 items-center justify-center px-2" onClick={(e) => e.stopPropagation()}>
+      <div className="flex flex-1 flex-col items-center justify-center px-2" onClick={(e) => e.stopPropagation()}>
         <img src={images[i].src} alt="" className="max-h-[75vh] max-w-full rounded-lg object-contain" />
+        <PhotoCheckNote src={images[i].src} />
       </div>
       <div className="flex items-center justify-between p-6" onClick={(e) => e.stopPropagation()}>
         <button disabled={i === 0} onClick={() => setI(i - 1)} className="rounded-full bg-white/10 px-4 py-2 text-body disabled:opacity-30">

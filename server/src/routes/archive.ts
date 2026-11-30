@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { crud } from '../lib/crud.js';
 import { dateIn, fileRef, optionalStage, today } from '../lib/http.js';
+import { checkPhotos } from '../lib/imageCheck.js';
 import { forbidden } from '../lib/errors.js';
 import { looksLikeQuote, QUOTE_DOCS_HIDDEN } from '../lib/quotes.js';
 import { toContact, toDocument, toGallery, toInspiration, toReminder } from '../lib/serialize.js';
@@ -42,6 +43,7 @@ crud(archiveRouter, '/gallery', {
   orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
   input: z.object({ title: z.string().trim().min(1).max(255), date: dateIn.optional(), image: fileRef.nullish() }),
   prepare: (d) => ({ ...d, date: d.date ?? today() }),
+  created: (row) => (row.image ? checkPhotos([row.image], { context: `תמונה בגלריה: ${row.title}` }) : undefined),
   map: toGallery,
   authored: true,
 });

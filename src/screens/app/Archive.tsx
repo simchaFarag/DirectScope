@@ -3,7 +3,7 @@ import { Icon, type IconName } from '@/components/FigmaIcon';
 import { useNavigate, useParams } from 'react-router-dom';
 import { TabScreen } from '@/components/layout';
 import { useToast } from '@/components/toast';
-import { Avatar, Chip, Lightbox, Modal, Button, Field, Select } from '@/components/ui';
+import { Avatar, Chip, PhotoCheckBadge, Lightbox, Modal, Button, Field, Select } from '@/components/ui';
 import { usePerms, useStore } from '@/data/store';
 import { pickDocument, pickImages } from '@/lib/files';
 import { cn, fmtDate } from '@/lib/format';
@@ -183,6 +183,7 @@ export function Archive() {
                   aria-label={g.title}
                 >
                   {g.image && <img src={g.image} alt="" className="absolute inset-0 h-full w-full object-cover" />}
+                  <PhotoCheckBadge src={g.image} />
                   {/* keeps the Figma caption readable over a real photo */}
                   {g.image && <span className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white/95 to-white/0" />}
                   <span className="relative flex flex-col gap-1.5 whitespace-nowrap">
@@ -264,8 +265,9 @@ export function Archive() {
                     </div>
                     <p className="w-full text-body">{u.text}</p>
                     {photos.length > 0 && (
-                      <button onClick={() => setViewer({ images: photos.map((src) => ({ src })), index: 0 })} className="block h-[136px] w-full overflow-hidden rounded-lg">
+                      <button onClick={() => setViewer({ images: photos.map((src) => ({ src })), index: 0 })} className="relative block h-[136px] w-full overflow-hidden rounded-lg">
                         <img src={photos[0]} alt="" className="h-full w-full object-cover" />
+                        <PhotoCheckBadge src={photos[0]} />
                       </button>
                     )}
                     <Chip className="h-4 rounded-lg">{stageName(u.stageId)}</Chip>

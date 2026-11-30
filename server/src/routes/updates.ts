@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { assertStage, fileRef, optionalStage, parse, today, param } from '../lib/http.js';
+import { checkPhotos } from '../lib/imageCheck.js';
 import { authorTitle, toComment, toUpdate } from '../lib/serialize.js';
 import { me } from '../middleware/auth.js';
 import { access, requireApprove, requireEdit } from '../middleware/project.js';
@@ -49,6 +50,7 @@ updatesRouter.post('/updates', requireEdit, async (req, res) => {
     },
     include: withComments,
   });
+  await checkPhotos(body.photos, { stageId: body.stageId, context: `עדכון: ${body.text}` });
   // approved right away → its photos go to the gallery now, the same as /approve does for pending ones
   if (update.status === 'approved' && body.photos.length) {
     await prisma.galleryItem.createMany({ data: body.photos.map((image) => ({ projectId: a.project.id, title: 'עידכון יומי', date: today(), image })) });

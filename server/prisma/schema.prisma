@@ -445,3 +445,25 @@ model Subscription {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+enum ImageCheckStatus {
+  pending
+  done
+  failed
+}
+
+/// Automatic check of a site photo (lib/imageCheck.ts): defects, site issues, whether it fits its stage. Keyed by the bare /uploads/… path.
+model ImageCheck {
+  path      String           @id @db.VarChar(255)
+  status    ImageCheckStatus @default(pending)
+  /// the stage the photo was attached to, and what it documents (update text, task, exception) – given to the model
+  stage     String?          @db.VarChar(120)
+  context   String?          @db.VarChar(300)
+  /// [{ kind: 'defect' | 'site' | 'stage', text }] – empty when all is well; null until done
+  findings  Json?
+  attempts  Int              @default(0)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([status])
+}

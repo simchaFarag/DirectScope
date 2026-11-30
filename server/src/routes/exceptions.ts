@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { notFound } from '../lib/errors.js';
 import { assertStage, fileRef, money, parse, param } from '../lib/http.js';
+import { checkPhotos } from '../lib/imageCheck.js';
 import { authorTitle, toException } from '../lib/serialize.js';
 import { me } from '../middleware/auth.js';
 import { access, requireApprove, requireEdit } from '../middleware/project.js';
@@ -40,6 +41,7 @@ exceptionsRouter.post('/exceptions', requireEdit, async (req, res) => {
       avatar: u.avatar,
     },
   });
+  await checkPhotos(body.photos, { stageId: body.stageId, context: `בקשת חריגה: ${body.title}` });
   res.status(201).json(toException(ex));
 });
 

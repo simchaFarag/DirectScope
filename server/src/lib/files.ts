@@ -31,16 +31,20 @@ export function signFile(url: string | null | undefined) {
 
 export const signAll = (urls: string[]) => urls.map((u) => signFile(u));
 
+const validSig = (path: string, e: number, s: string) =>
+  Number.isInteger(e) && e * 1000 > Date.now() && Buffer.byteLength(s) === 22 && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(mac(path, e)));
+
+/** A signed url the API handed out → its bare /uploads/… path; null if it isn't one or has expired. */
+export function signedPath(url: string) {
+  const path = unsigned(url);
+  const q = new URLSearchParams(url.match(/\?([^#]*)/)?.[1] ?? '');
+  return path.startsWith('/uploads/') && validSig(path, Number(q.get('e')), q.get('s') ?? '') ? path : null;
+}
+
 /** Guards express.static for /uploads: a valid, unexpired signature or 404 (no hint that the file exists). */
 export function requireSignedFile(req: Request, res: Response, next: NextFunction) {
-  const path = `/uploads${req.path}`;
   const e = Number(req.query.e);
   const s = typeof req.query.s === 'string' ? req.query.s : '';
-  const ok =
-    Number.isInteger(e) &&
-    e * 1000 > Date.now() &&
-    Buffer.byteLength(s) === 22 &&
-    crypto.timingSafeEqual(Buffer.from(s), Buffer.from(mac(path, e)));
-  if (!ok) return void res.status(404).json({ error: { code: 'not_found', message: 'הקובץ לא נמצא או שהקישור פג תוקף' } });
+  if (!validSig(`/uploads${req.path}`, e, s)) return void res.status(404).json({ error: { code: 'not_found', message: 'הקובץ לא נמצא או שהקישור פג תוקף' } });
   next();
 }

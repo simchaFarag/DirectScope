@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { dateIn, fileRef, money, parse, parsePatch, today, param } from '../lib/http.js';
+import { checkPhotos } from '../lib/imageCheck.js';
 import { authorTitle, toStage, toTask, toUpdate } from '../lib/serialize.js';
 import { me } from '../middleware/auth.js';
 import { access, requireBudget, requireEdit } from '../middleware/project.js';
@@ -161,5 +162,6 @@ stagesRouter.post('/stages/:id/tasks/:taskId/complete', requireEdit, async (req,
     return [t, up] as const;
   });
 
+  if (photo) await checkPhotos([photo], { stageId: stage.id, context: `משימה שהושלמה: ${task.title}${note ? ' — ' + note : ''}` });
   res.json({ task: toTask(updatedTask), update: update ? toUpdate(update, u.id) : null });
 });
